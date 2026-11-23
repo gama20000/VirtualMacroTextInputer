@@ -12,7 +12,7 @@
   <img src="../images/panel.png" alt="Painel flutuante no tema Noturno, com a barra de título própria" width="340">
 </p>
 
-Um macro pad em software para Windows. Teclas normais do teclado (por omissão, 1–4 da fila superior) e um painel flutuante opcional escrevem texto pré-definido na aplicação que está em primeiro plano. Premir **1** escreve `3E03305`, e o próprio 1 não aparece.
+Um macro pad em software para Windows. Teclas normais do teclado (por omissão, 1–4 da fila superior) e um painel flutuante opcional escrevem texto pré-definido na aplicação que está em primeiro plano. Premir **1** escreve `Saudações`, e o próprio 1 não aparece.
 
 ## Funcionalidades principais
 
