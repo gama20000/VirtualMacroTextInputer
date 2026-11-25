@@ -474,3 +474,22 @@ def test_teclas_multimedia_e_conflitos():
     assert validate_macros(ms, Settings(tecla_painel="MediaPlayPause"))   # tecla global
     assert display_binding("Ctrl+MediaNext") == "Ctrl+Faixa seguinte"
     assert display_binding("F5") == "F5"
+
+
+def test_save_settings_recusa_atalhos_globais_iguais(tmp_path):
+    st = ConfigStore(tmp_path)
+    st.load_all()
+    antes = st.config_path.read_text("utf-8") if st.config_path.exists() else None
+    s = st.settings.clone()
+    s.tecla_suspensao = "Shift+Escape"
+    s.tecla_painel = "Shift+Escape"
+    issues = st.save_settings(s)
+    assert issues
+    assert st.settings.tecla_painel != "Shift+Escape"
+    assert (st.config_path.read_text("utf-8") if st.config_path.exists() else None) == antes
+    # o que se grava com sucesso volta a ser aceite na leitura
+    s.tecla_painel = "Ctrl+Alt+P"
+    assert st.save_settings(s) == []
+    st2 = ConfigStore(tmp_path)
+    st2.load_all()
+    assert st2.settings.tecla_painel == "Ctrl+Alt+P"

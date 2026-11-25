@@ -84,8 +84,11 @@ def export_filename(name: str) -> str:
     s = unicodedata.normalize("NFC", name)
     s = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "-", s)
     s = re.sub(r"\s+", " ", s).strip().rstrip(". ")
-    if s.split(".")[0].upper() in _WIN_RESERVED:
-        s = f"{s}_"
+    # O Windows reserva o nome mesmo com extensões ("CON.notes" == "CON"):
+    # conta só a parte antes do primeiro ponto (sem espaços finais).
+    stem, dot, rest = s.partition(".")
+    if stem.rstrip(" ").upper() in _WIN_RESERVED:
+        s = f"{stem}_{dot}{rest}"
     return f"{s or slugify(name)}.toml"
 
 
@@ -271,6 +274,12 @@ class ConfigStore:
 
     def save_settings(self, s: Settings) -> list[Issue]:
         with self._lock:
+            # as mesmas regras da leitura: o que aqui se grava tem de voltar a
+            # ser aceite no arranque seguinte (ex.: atalhos globais iguais)
+            try:
+                parse_settings(dump_settings(s), self.rel(self.config_path))
+            except ConfigError as e:
+                return list(e.issues)
             issues: list[Issue] = []
             for ms in self.sets.values():
                 issues += validate_macros(ms.clone(), s, self.rel(self.set_path(ms.id)))

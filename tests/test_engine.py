@@ -684,3 +684,30 @@ def test_colar_espera_pelos_modificadores_antes_do_ctrl_v(fake, monkeypatch):
     assert fake.log == []
     fin = [p for ev, p in got if ev == "finished"]
     assert fin and fin[0]["cancelled"] == CANCEL_MODIFIERS
+
+
+def test_janela_revalidada_depois_de_esperar_pelos_modificadores(fake):
+    """Mudar de janela enquanto se espera que Ctrl seja largado não pode
+    enviar o passo seguinte para a nova janela."""
+    e = Engine(fake)
+    e.set_config(make_config([Macro("A", "1", "a{Enter}b")]))
+    got = _events(e)
+
+    def hold_ctrl(ev):
+        if ev == ("text", "a"):
+            fake.mods = CTRL                  # o utilizador prime Ctrl...
+    fake.on_send = hold_ctrl
+
+    def mods_down():
+        if fake.mods:
+            fake.fg = OTHER                   # ...e muda de janela antes de o largar
+            fake.mods = frozenset()
+            return CTRL
+        return frozenset()
+    fake.modifiers_down = mods_down
+    assert e.trigger(0)[0] is True
+    wait_idle(e)
+    assert fake.typed() == "a"
+    assert ("key", "Enter") not in fake.log
+    fin = [p for ev, p in got if ev == "finished"]
+    assert fin[0]["cancelled"] == CANCEL_WINDOW

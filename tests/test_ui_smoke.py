@@ -1067,6 +1067,10 @@ def test_nome_de_ficheiro_para_exportar():
     assert export_filename("Olá mundo") == "Olá mundo.toml"
     assert export_filename("a/b:c?") == "a-b-c-.toml"
     assert export_filename("CON") == "CON_.toml"
+    assert export_filename("CON.notes") == "CON_.notes.toml"
+    assert export_filename("nul.tar.gz") == "nul_.tar.gz.toml"
+    assert export_filename("com1 .x") == "com1 _.x.toml"
+    assert export_filename("CONSOLE.notes") == "CONSOLE.notes.toml"
     assert export_filename(" nome. ") == "nome.toml"
 
 

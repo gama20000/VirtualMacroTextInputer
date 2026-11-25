@@ -148,8 +148,12 @@ class Execution:
         return not self._cancel.is_set()
 
     def _ready_to_send(self) -> bool:
-        """Janela ainda certa e nenhum modificador premido (espera um pouco)."""
-        return self._check() and self._wait_modifiers()
+        """Nenhum modificador premido (espera um pouco) e janela ainda certa.
+
+        A janela confirma-se *depois* da espera pelos modificadores: o
+        utilizador pode mudar de janela enquanto ainda tem Ctrl/Alt/Shift
+        premidos, e o envio seguinte iria para a nova aplicação."""
+        return self._check() and self._wait_modifiers() and self._check()
 
     def _run(self) -> None:
         try:
@@ -159,9 +163,10 @@ class Execution:
                 if rep > 0 and not self._sleep(self.plan.interval_ms):
                     return
                 for step in self.plan.steps:
-                    if not self._check():
-                        return
-                    if not isinstance(step, DelayStep) and not self._wait_modifiers():
+                    if isinstance(step, DelayStep):
+                        if not self._check():
+                            return
+                    elif not self._ready_to_send():
                         return
                     if isinstance(step, TextStep):
                         if self.plan.text_mode == "colar":
@@ -175,7 +180,7 @@ class Execution:
                         else:
                             t = step.text
                             for i in range(0, len(t), self.CHUNK):
-                                if i and not (self._check() and self._wait_modifiers()):
+                                if i and not self._ready_to_send():
                                     return
                                 self.platform.send_text(t[i:i + self.CHUNK], "escrever")
                     elif isinstance(step, KeyStep):
