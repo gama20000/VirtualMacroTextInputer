@@ -402,26 +402,35 @@ class PanelWindow(QWidget):
             self.show()
 
     def showEvent(self, e):
-        if not self._placed:
-            self._placed = True
-            self._restore_position()
+        self._placed = True
+        self.adjustSize()
+        self._place()
         super().showEvent(e)
         self.app.platform.make_window_noactivate(int(self.winId()))
         self.app.style_window(self)
 
-    def _restore_position(self) -> None:
+    def _place(self) -> None:
+        """Põe o painel na posição gravada (sem ela, no canto inferior direito)
+        sem o deixar sair do ecrã quando cresce. O ajuste não é gravado: ao
+        encolher, o painel volta à posição escolhida."""
         st = self.app.state
-        if st.painel_x is None or st.painel_y is None:
-            scr = QGuiApplication.primaryScreen()
-            if scr is not None:
-                g = scr.availableGeometry()
-                self.adjustSize()
-                self.move(g.right() - self.width() - 24, g.bottom() - self.height() - 24)
+        anchor = screen = None
+        if st.painel_x is not None and st.painel_y is not None:
+            anchor = QPoint(st.painel_x, st.painel_y)
+            # só repõe se o canto (com alguma margem) estiver num ecrã ligado
+            probe = anchor + QPoint(20, 10)
+            screen = next((s for s in QGuiApplication.screens()
+                           if s.availableGeometry().contains(probe)), None)
+        if screen is None:
+            anchor, screen = None, QGuiApplication.primaryScreen()
+        if screen is None:
             return
-        p = QPoint(st.painel_x, st.painel_y)
-        # só repõe se o canto (com alguma margem) estiver num ecrã ligado
-        probe = p + QPoint(20, 10)
-        if any(s.availableGeometry().contains(probe) for s in QGuiApplication.screens()):
+        g = screen.availableGeometry()
+        w, h = self.width(), self.height()
+        p = anchor if anchor is not None else QPoint(g.right() - w - 24, g.bottom() - h - 24)
+        p = QPoint(max(g.left(), min(p.x(), g.right() + 1 - w)),
+                   max(g.top(), min(p.y(), g.bottom() + 1 - h)))
+        if p != self.pos():
             self.move(p)
 
     def _moved(self) -> None:
@@ -483,6 +492,8 @@ class PanelWindow(QWidget):
         self.view.rebuild(style, self.app.pal, ms, self.app.counts_for(ms))
         self.apply_settings(style)
         self.adjustSize()
+        if self._placed:
+            self._place()
         self.refresh_status()
 
     def set_count(self, counter_id: str, value: int) -> None:

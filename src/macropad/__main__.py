@@ -4,6 +4,7 @@ Opções:
   --config-dir PASTA   usar outra pasta de configuração (por omissão
                        %APPDATA%\\VirtualMacroTextInputer; também via MACROPAD_HOME)
   --show-config        abrir a configuração ao arrancar
+  --no-autostart       não tocar no arranque com o Windows (instâncias de teste)
 """
 from __future__ import annotations
 
@@ -65,6 +66,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="macropad")
     ap.add_argument("--config-dir", type=Path, default=None)
     ap.add_argument("--show-config", action="store_true")
+    ap.add_argument("--no-autostart", action="store_true")
     args = ap.parse_args(argv)
     root = args.config_dir or default_root()
     migrated = False
@@ -115,10 +117,19 @@ def main(argv: list[str] | None = None) -> int:
         sock = QLocalSocket()
         sock.connectToServer(instance_name)
         if sock.waitForConnected(1000):
-            sock.write(b"show")
+            sock.write(f"show\n{Path(root).resolve()}".encode("utf-8"))
             sock.flush()
             sock.waitForBytesWritten(500)
+            # só responde se a instância a correr usar outra pasta
+            reply = bytes(sock.readAll()) if sock.waitForReadyRead(1500) else b""
             sock.disconnectFromServer()
+            if reply.startswith(b"other\n"):
+                from PySide6.QtWidgets import QMessageBox
+
+                from . import i18n
+                QMessageBox.warning(None, APP_NAME, i18n.tr(
+                    "app.other_instance", folder=reply[6:].decode("utf-8", "replace")))
+                return 1
         return 0
 
     QLocalServer.removeServer(instance_name)
@@ -128,7 +139,8 @@ def main(argv: list[str] | None = None) -> int:
     if not QSystemTrayIcon.isSystemTrayAvailable():
         logging.warning("área de notificação indisponível")
 
-    app = MacropadApp(qapp, root, platform, server)
+    app = MacropadApp(qapp, root, platform, server,
+                      manage_autostart=not args.no_autostart)
     if args.show_config:
         app.show_config()
     rc = qapp.exec()

@@ -711,3 +711,20 @@ def test_janela_revalidada_depois_de_esperar_pelos_modificadores(fake):
     assert ("key", "Enter") not in fake.log
     fin = [p for ev, p in got if ev == "finished"]
     assert fin[0]["cancelled"] == CANCEL_WINDOW
+
+
+def test_keyup_perdido_nao_engole_a_pressao_seguinte(fake):
+    e = Engine(fake)
+    e.set_config(make_config([Macro("A", "1", "x")]))
+    agora = [100.0]
+    e._clock = lambda: agora[0]
+    assert e.handle_key(down("1")) is True
+    wait_idle(e)
+    agora[0] += 0.5
+    assert e.handle_key(down("1")) is True           # auto-repetição: não repete
+    wait_idle(e)
+    assert fake.typed() == "x"
+    agora[0] += 10                                   # o keyup perdeu-se
+    assert e.handle_key(down("1")) is True
+    wait_idle(e)
+    assert fake.typed() == "xx"

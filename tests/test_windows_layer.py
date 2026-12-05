@@ -220,3 +220,30 @@ def test_teclas_multimedia_enviadas_como_estendidas(win):
     got = [(s[1], s[3]) for s in win.sent]
     assert got == [(0xB3, ext), (0xB3, ext | 2), (0xAF, ext), (0xAF, ext | 2)]
     assert all(s[4] == win.w.MAGIC_EXTRA_INFO for s in win.sent)
+
+
+def test_colar_espera_que_a_area_fique_livre_antes_do_ctrl_v(win):
+    """Os monitores abrem a área logo após a escrita; um Ctrl+V nessa altura
+    não cola nada."""
+    order, _ = _clipboard_sim(win)
+    busy = [1, 1, 1]
+
+    def holder():
+        order.append(("GetOpenClipboardWindow", ()))
+        return busy.pop() if busy else 0
+    win.w.GetOpenClipboardWindow.impl = holder
+    p = win.mod.WindowsPlatform()
+    p.CLIP_MIN = p.CLIP_QUIET = 0.01
+    seen = []
+    p.send_text("abc", "colar", still_ok=lambda: seen.append(len(busy)) or True)
+    assert seen == [0]                      # só depois de livre
+    assert [s[1] for s in win.sent] == [0x11, 0x56, 0x56, 0x11]
+
+
+def test_area_de_transferencia_marcada_como_privada(win):
+    order, _ = _clipboard_sim(win)
+    ids = iter((901, 902, 903))
+    win.w.RegisterClipboardFormatW.impl = lambda name: next(ids)
+    win.mod.WindowsPlatform()._set_clipboard("x")
+    set_formats = [a[0] for n, a in order if n == "SetClipboardData"]
+    assert set_formats == [win.w.CF_UNICODETEXT, 901, 902, 903]

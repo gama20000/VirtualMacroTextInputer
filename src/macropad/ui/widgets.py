@@ -853,6 +853,7 @@ class KeyCaptureEdit(QLineEdit):
     (inclusive a tecla de suspensão) para que possam ser gravadas."""
 
     captured = Signal(str)
+    _armed = False          # a gravar? (event() corre logo durante o __init__)
 
     def __init__(self, set_capture_mode: Callable[[bool], None], parent=None):
         super().__init__(parent)
@@ -872,15 +873,24 @@ class KeyCaptureEdit(QLineEdit):
         self.setText(display_binding(b))
 
     def _capturing(self, on: bool) -> None:
+        self._armed = on
         self.setProperty("capturing", on)
         self.style().unpolish(self)
         self.style().polish(self)
         self._set_capture_mode(on)
         self.setText(tr("key.press_now") if on else display_binding(self._binding))
 
+    # Só grava depois de um clique (ou Enter/Espaço). Chegar ao campo com o Tab
+    # não pode transformar o Tab seguinte na tecla gravada.
     def focusInEvent(self, e):
         super().focusInEvent(e)
-        self._capturing(True)
+        if e.reason() == Qt.MouseFocusReason:
+            self._capturing(True)
+
+    def mousePressEvent(self, e):
+        super().mousePressEvent(e)
+        if e.button() == Qt.LeftButton and not self._armed:
+            self._capturing(True)
 
     def focusOutEvent(self, e):
         self._capturing(False)
@@ -888,12 +898,22 @@ class KeyCaptureEdit(QLineEdit):
 
     def event(self, e):
         # Tab/Shift+Tab também podem ser gravadas (não mudam de campo).
-        if e.type() == QEvent.KeyPress and e.key() in (Qt.Key_Tab, Qt.Key_Backtab):
+        if (self._armed and e.type() == QEvent.KeyPress
+                and e.key() in (Qt.Key_Tab, Qt.Key_Backtab)):
             self.keyPressEvent(e)
             return True
         return super().event(e)
 
     def keyPressEvent(self, e: QKeyEvent):
+        if not self._armed:
+            if e.key() in (Qt.Key_Return, Qt.Key_Enter, Qt.Key_Space) and not mods_from_event(e):
+                self._capturing(True)
+            else:
+                super().keyPressEvent(e)
+            return
+        if e.key() == Qt.Key_Escape and not mods_from_event(e):
+            self._capturing(False)       # Esc sozinho cancela
+            return
         if e.key() in _MOD_KEYS:
             mods = mods_from_event(e)
             self.setText("+".join(m for m in MODIFIERS if m in mods) + "+…")
@@ -904,6 +924,7 @@ class KeyCaptureEdit(QLineEdit):
             return
         b = str(Binding(name, mods_from_event(e)))
         self._binding = b
+        self._capturing(False)
         self.clearFocus()          # termina a captura
         self.captured.emit(b)
 

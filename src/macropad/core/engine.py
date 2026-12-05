@@ -231,6 +231,8 @@ class Engine:
         self._active: Optional[_ActiveSet] = None
         self._active_id = ""
         self._suspended = False
+        self._clock = time.monotonic
+        self._last_down: dict[str, float] = {}
         self._hotkey: Optional[Binding] = None
         self._panel_key: Optional[Binding] = None
         # tecla -> pressão em curso na tecla de um contador
@@ -400,8 +402,9 @@ class Engine:
         código ∈ {"suspenso", "ativo", "fora", "executar"}"""
         if self._suspended:
             return "suspenso", tr("eng.status_suspended")
-        if self._running is not None:
-            return "executar", tr("eng.status_running", title=self._running.plan.title)
+        run = self._running           # uma só leitura: pode terminar entretanto
+        if run is not None:
+            return "executar", tr("eng.status_running", title=run.plan.title)
         ok, why = self._target_ok(self.platform.foreground())
         if ok or self._last_reason == "own":
             return "ativo", tr("eng.status_active")
@@ -601,11 +604,35 @@ class Engine:
                 run.join(1.0)
 
     # ------------------------------------------------------- hook de teclado
+    # A auto-repetição chega em intervalos de cerca de 1 s no máximo. Um keydown
+    # mais afastado do anterior é uma pressão nova cujo keyup se perdeu (janela
+    # elevada, ecrã de bloqueio...).
+    REPEAT_GAP = 2.0
+
+    def _forget_press(self, key: str) -> None:
+        with self._lock:
+            hold = self._counter_down.pop(key, None)     # só esta tecla (F1 ≠ F10)
+        if hold is not None:
+            hold.reset_done = True
+            if hold.timer is not None:
+                hold.timer.cancel()
+            self._emit("counter_hold", set_id=hold.set_id, id=hold.counter_id, phase="end")
+        self._held.discard(key)
+        self._passed.discard(key)
+
     def handle_key(self, ev: KeyEvent) -> bool:
         """Devolve True se o evento deve ser suprimido."""
         if ev.ours or ev.key is None or ev.is_modifier:
             return False
         key = ev.key
+        if ev.down:
+            now = self._clock()
+            last = self._last_down.get(key)
+            self._last_down[key] = now
+            if last is not None and now - last > self.REPEAT_GAP:
+                self._forget_press(key)
+        else:
+            self._last_down.pop(key, None)
         if not ev.down:
             if key in self._counter_down:
                 self._held.discard(key)

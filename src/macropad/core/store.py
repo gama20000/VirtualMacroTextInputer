@@ -72,7 +72,8 @@ def slugify(name: str) -> str:
 
 
 _WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
-                 *(f"LPT{i}" for i in range(1, 10))}
+                 *(f"LPT{i}" for i in range(1, 10)),
+                 *(f"{d}{n}" for d in ("COM", "LPT") for n in "¹²³")}
 
 
 def export_filename(name: str) -> str:
@@ -120,6 +121,7 @@ class ConfigStore:
         self.sets_dir = self.root / SETS_DIR
         self.state_path = self.root / STATE_NAME
         self.settings = Settings()
+        self.settings_invalid = False      # config.toml no disco que não se pôde ler
         self.sets: dict[str, MacroSet] = {}
         self._known_hash: dict[Path, str] = {}     # último conteúdo aplicado/gravado
         self._lock = threading.RLock()
@@ -170,6 +172,7 @@ class ConfigStore:
             self.settings = Settings()
             self.sets = {}
             self._known_hash.clear()
+            self.settings_invalid = False
             if self.config_path.exists():
                 data = self.config_path.read_bytes()
                 try:
@@ -178,8 +181,10 @@ class ConfigStore:
                     self._known_hash[self.config_path] = _hash(data)
                 except ConfigError as e:
                     issues += e.issues
+                    self.settings_invalid = True
                 except UnicodeDecodeError:
                     issues.append(Issue(self.rel(self.config_path), tr("store.not_utf8")))
+                    self.settings_invalid = True
             for p in self.watched_files()[1:]:
                 issues += self._load_set_file(p)
             return issues
@@ -272,6 +277,26 @@ class ConfigStore:
         data = atomic_write(path, text)
         self._known_hash[path] = _hash(data)
 
+    def _backup_if_invalid(self, path: Path, parse) -> None:
+        """Antes de gravar por cima de um ficheiro que não se consegue ler (uma
+        edição à mão com um erro), guarda uma cópia ao lado, para o conteúdo
+        não se perder. O nome não acaba em .toml: não é observado nem carregado."""
+        try:
+            data = path.read_bytes()
+        except FileNotFoundError:
+            return
+        if self._known_hash.get(path) == _hash(data):
+            return
+        try:
+            parse(data.decode("utf-8-sig"), self.rel(path))
+            return
+        except (ConfigError, UnicodeDecodeError):
+            pass
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        copy = path.with_name(f"{path.name}.invalido-{stamp}")
+        copy.write_bytes(data)
+        log.warning("cópia do ficheiro inválido: %s", copy)
+
     def save_settings(self, s: Settings) -> list[Issue]:
         with self._lock:
             # as mesmas regras da leitura: o que aqui se grava tem de voltar a
@@ -287,8 +312,10 @@ class ConfigStore:
                 return issues
             # grava primeiro: se a escrita falhar (OSError), a memória fica igual
             # ao disco e quem chamou mostra o erro
+            self._backup_if_invalid(self.config_path, parse_settings)
             self._write(self.config_path, dump_settings(s))
             self.settings = s.clone()
+            self.settings_invalid = False
             return []
 
     def save_set(self, ms: MacroSet) -> list[Issue]:
@@ -301,6 +328,8 @@ class ConfigStore:
                 issues.append(Issue(self.rel(self.set_path(ms.id)), tr("store.scope_need_app")))
             if issues:
                 return issues
+            self._backup_if_invalid(self.set_path(ms.id),
+                                    lambda t, f: parse_set(t, ms.id, f))
             self._write(self.set_path(ms.id), dump_set(ms))
             self.sets[ms.id] = ms
             return []

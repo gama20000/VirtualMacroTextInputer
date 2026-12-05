@@ -37,22 +37,18 @@
     workflow ainda não correu (só pode correr no GitHub).
 - [x] Licença: MIT (`Q-030`), `LICENSE` na raiz.
 
-## Em pausa: Fase 3 — Validação manual no Windows e distribuição
+## Fase 3 — Validação manual no Windows e distribuição
 
-Em pausa desde 12-11-2026, a pedido do utilizador; retoma quando o utilizador
-autorizar.
+Retomada em 05-12-2026, a pedido do utilizador.
 
-- [ ] Percorrer a lista de verificação com o código-fonte
-  (`tools\macropad-teste.cmd`).
-  - Âmbito: passos 1–99 de `docs/pt/VERIFICACAO-MANUAL.md`, exceto os 👤; o
-    resultado de cada passo fica registado nesse documento.
-  - Critérios de aceitação: todos os passos não 👤 estão ✅, ou têm uma tarefa
-    de correção ou uma limitação aceite em `ANSWERS.md`.
-  - Progresso: 16 passos ✅ (1, 4, 5, 7, 11–14, 18–20, 34, 39, 59–61), 3
-    parciais (36, 40, 58). Os passos 36 e 58 repetem-se com a barra de título
-    própria do painel.
-- [ ] Passos que o utilizador tem de fazer (👤): 2, 23, 26, 27, 32, 33, 84, 85,
-  89.
+- [x] Percorrer a lista de verificação com o código-fonte (05-12-2026).
+  - Validação: passos 1–103 de `docs/pt/VERIFICACAO-MANUAL.md`, com os
+    resultados registados nesse documento; as falhas encontradas (36, 40, 86,
+    93, 94, 99) e os achados de uma revisão independente foram corrigidos com
+    testes de regressão (linhas 104–111). `pytest`: 218 passam.
+  - Risco residual: passos parciais (2, 3, 17, 23, 30, 35, 84, 92, 108) e
+    linhas 110 e 111, cobertas só por testes automáticos.
+- [ ] Passos que o utilizador tem de fazer (👤): 26, 27, 32, 33, 85, 89.
 - [ ] Repetir a verificação com o executável (`build.ps1` →
   `dist\VirtualMacroTextInputer\VirtualMacroTextInputer.exe`): os critérios de
   aceitação de [SPEC.md](SPEC.md#critérios-de-aceitação), e confirmar que os

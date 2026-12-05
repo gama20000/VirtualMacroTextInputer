@@ -12,7 +12,9 @@ Set-Location $PSScriptRoot
 if (-not (Test-Path .venv)) { & $Python -m venv .venv }
 $py = ".\.venv\Scripts\python.exe"
 & $py -m pip install --upgrade pip
+if ($LASTEXITCODE -ne 0) { throw "pip falhou (código de saída $LASTEXITCODE)." }
 & $py -m pip install -e ".[dev]"
+if ($LASTEXITCODE -ne 0) { throw "pip falhou (código de saída $LASTEXITCODE)." }
 
 Write-Host "== Testes =="
 & $py -m pytest -q

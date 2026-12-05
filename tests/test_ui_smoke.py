@@ -295,7 +295,6 @@ def test_arrastar_para_o_arquivo(app, qapp):
     assert [m.tecla for m in ms.macros if not m.arquivada] == ["1", "3"]   # teclas intactas
     # largar na zona vinda do próprio arquivo: passa para o fim do arquivo
     w._select_many([ops_index(ms, "Z51.11", app)])
-    w.archive_grid.clearSelection()
     w._refresh_grid()
     ev2 = Ev(w.archive_grid)
     w.archive_zone.dropEvent(ev2)
@@ -1211,3 +1210,177 @@ def test_zoom_da_previsualizacao_nao_muda_o_painel(app, qapp):
     assert not w.zoom_fit_btn.isChecked()
     assert app.panel.size() == panel_size               # o painel real não mudou
     assert app.store.settings.painel.tamanho_botao == 78
+
+
+# ------------------------------------------- verificação manual e revisão 0.6
+def test_sair_encerra_com_configuracao_e_painel_abertos(app, qapp):
+    from PySide6.QtCore import QTimer
+    app.set_panel_visible(True)
+    qapp.processEvents()
+    expirou = []
+    guarda = QTimer(singleShot=True, interval=3000)
+    guarda.timeout.connect(lambda: (expirou.append(True), qapp.exit(99)))
+    guarda.start()
+    QTimer.singleShot(0, app.quit)
+    qapp.exec()
+    guarda.stop()
+    assert not expirou
+    assert app.store.load_state().painel_visivel is True      # reaparece no arranque
+
+
+def test_painel_nao_sai_do_ecra_ao_crescer(app, qapp):
+    app.set_panel_visible(True)
+    qapp.processEvents()
+    g = qapp.primaryScreen().availableGeometry()
+    ms = app.store.sets["predefinido"].clone()
+    from macropad.core.model import Macro
+    ms.macros += [Macro(f"m{i}", "", "x") for i in range(12)]
+    assert app.store.save_set(ms) == []
+    app.apply_config()
+    app.panel.rebuild()
+    qapp.processEvents()
+    assert g.contains(app.panel.frameGeometry())
+    # posição escolhida junto à margem: ajusta sem a esquecer
+    app.save_panel_position(g.right() - 60, g.bottom() - 40)
+    app.panel.rebuild()
+    qapp.processEvents()
+    assert g.contains(app.panel.frameGeometry())
+    assert (app.state.painel_x, app.state.painel_y) == (g.right() - 60, g.bottom() - 40)
+
+
+def test_ctrl_z_sem_nenhum_widget_com_foco(app, qapp, monkeypatch):
+    w = app.config_window
+    chamadas = []
+    monkeypatch.setattr(w, "isActiveWindow", lambda: True)
+    monkeypatch.setattr(w, "_undo_delete", lambda: chamadas.append(1))
+    monkeypatch.setattr(QtWidgets.QApplication, "focusWidget", staticmethod(lambda: None))
+    press(qapp, w, Qt.Key_Z, Qt.ControlModifier)
+    qapp.processEvents()
+    assert chamadas == [1]
+
+
+def test_zona_vazia_da_grelha_nao_deixa_selecao_escondida(app, qapp):
+    w = app.config_window
+    w._select(1)
+    w.grid.clearSelection()
+    assert w.selected == [] and w.cur == -1
+    n = len(w.ms.macros)
+    w._delete_macro()
+    assert len(w.ms.macros) == n
+
+
+def test_pesquisa_no_arquivo_retira_da_selecao_o_que_esconde(app, qapp):
+    w = app.config_window
+    w._archive_indices([w.ms.active_indices()[0]])
+    assert w.selected
+    w.archive_search.setText("nada que exista")
+    assert w.selected == []
+
+
+def test_confirmacao_aberta_nao_apaga_depois_de_recarregar(app, qapp, monkeypatch):
+    w = app.config_window
+    outro = app.store.create_set("Outro")
+    from macropad.core.model import Macro
+    outro.macros = [Macro("B1", "", "b1"), Macro("B2", "", "b2")]
+    assert app.store.save_set(outro) == []
+    app.apply_config()
+    w._select(1)
+
+    def pergunta(*a, **k):
+        app.select_set(outro.id)
+        w.reload_from_store()
+        return True, False
+    monkeypatch.setattr("macropad.ui.config_window.ask", pergunta)
+    w._delete_macro()
+    assert [m.titulo for m in app.store.sets[outro.id].macros] == ["B1", "B2"]
+    assert len(w.ms.macros) == 2
+
+
+def test_campo_de_tecla_so_grava_depois_de_clique_ou_enter(app, qapp):
+    w = app.config_window
+    campo = w.p_hotkey
+    antes = campo.binding()
+    from PySide6.QtGui import QFocusEvent
+    qapp.sendEvent(campo, QFocusEvent(QEvent.FocusIn, Qt.TabFocusReason))
+    press(qapp, campo, Qt.Key_Tab)
+    assert campo.binding() == antes and app.store.settings.tecla_suspensao == antes
+    press(qapp, campo, Qt.Key_Return)                 # começa a gravar
+    assert app.engine.capture_mode
+    press(qapp, campo, Qt.Key_Escape)                 # cancela
+    assert not app.engine.capture_mode and campo.binding() == antes
+    press(qapp, campo, Qt.Key_Return)
+    press(qapp, campo, Qt.Key_F9)
+    assert app.store.settings.tecla_suspensao == "F9"
+
+
+def test_botoes_de_estado_alcancaveis_e_exclusivos(app, qapp):
+    w = app.config_window
+    w.btn_off.click(); qapp.processEvents()
+    assert app.engine.suspended and w.btn_off.isChecked() and not w.btn_on.isChecked()
+    w.btn_off.click(); qapp.processEvents()           # clicar no marcado não desmarca
+    assert w.btn_off.isChecked()
+    w.btn_on.click(); qapp.processEvents()
+    assert not app.engine.suspended and w.btn_on.isChecked() and not w.btn_off.isChecked()
+    assert w.btn_off.group() is None
+
+
+# ------------------------------------------------- arranque com o Windows
+def _app_em(qapp, root, plat, **kw):
+    a = MacropadApp(qapp, root, plat, **kw)
+    return a
+
+
+def _fechar(a, qapp):
+    a.quit()
+    a.panel.deleteLater()
+    a.menu.deleteLater()
+    qapp.sendPostedEvents(None, QEvent.DeferredDelete.value)
+
+
+def test_arranque_nao_toma_a_entrada_de_outra_pasta(qapp, tmp_path):
+    plat = DummyPlatform()
+    plat.autostart_command_stored = '"C:\\\\app\\\\app.exe"'     # pasta habitual
+    plat._autostart = True
+    a = _app_em(qapp, tmp_path, plat)
+    assert getattr(plat, "autostart_calls", []) == []
+    _fechar(a, qapp)
+
+
+def test_arranque_so_mexe_no_registo_quando_a_preferencia_muda(qapp, tmp_path):
+    plat = DummyPlatform()
+    a = _app_em(qapp, tmp_path, plat)
+    assert [c[2] for c in plat.autostart_calls] == [False]      # sem reaprovar
+    s = a.store.settings.clone(); s.tema = "diurno"
+    assert a.store.save_settings(s) == []
+    assert a.apply_config() is None
+    assert len(plat.autostart_calls) == 1
+    s.arrancar_com_windows = False
+    a.store.save_settings(s); a.apply_config()
+    s.arrancar_com_windows = True
+    a.store.save_settings(s); a.apply_config()
+    assert [(c[0], c[2]) for c in plat.autostart_calls[1:]] == [(False, True), (True, True)]
+    _fechar(a, qapp)
+
+
+def test_sem_gestao_do_arranque(qapp, tmp_path):
+    plat = DummyPlatform()
+    a = _app_em(qapp, tmp_path, plat, manage_autostart=False)
+    s = a.store.settings.clone(); s.arrancar_com_windows = False
+    a.store.save_settings(s); a.apply_config()
+    assert getattr(plat, "autostart_calls", []) == []
+    _fechar(a, qapp)
+
+
+def test_config_invalida_no_arranque_nao_mexe_no_registo_e_fica_copia(qapp, tmp_path):
+    mau = 'versao_esquema = 1\n[geral]\ntema = "noturnoo"\narrancar_com_windows = false\n'
+    (tmp_path / "config.toml").write_text(mau, "utf-8")
+    plat = DummyPlatform()
+    a = _app_em(qapp, tmp_path, plat)
+    assert getattr(plat, "autostart_calls", []) == []
+    s = a.store.settings.clone(); s.painel.opacidade = 0.5
+    assert a.store.save_settings(s) == []
+    a.apply_config()
+    assert getattr(plat, "autostart_calls", []) == []
+    copias = list(tmp_path.glob("config.toml.invalido-*"))
+    assert len(copias) == 1 and copias[0].read_text("utf-8") == mau
+    _fechar(a, qapp)

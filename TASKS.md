@@ -34,19 +34,18 @@
     workflow has not run yet (it can only run on GitHub).
 - [x] Licence: MIT (`Q-030`), `LICENSE` at the root.
 
-## Paused: Phase 3 — Manual validation on Windows and distribution
+## Phase 3 — Manual validation on Windows and distribution
 
-Paused since 12-11-2026 at the user's request; resumes when the user
-authorises it.
+Resumed on 05-12-2026 at the user's request.
 
-- [ ] Go through the checklist from source (`tools\macropad-teste.cmd`).
-  - Scope: steps 1–99 of `docs/MANUAL-CHECKLIST.md`, except the 👤 ones; each
-    step's result is recorded there.
-  - Acceptance criteria: every non-👤 step is ✅, or has a fix task or a
-    limitation accepted in `ANSWERS.md`.
-  - Progress: 16 steps ✅ (1, 4, 5, 7, 11–14, 18–20, 34, 39, 59–61), 3 partial
-    (36, 40, 58). Steps 36 and 58 are repeated with the panel's own title bar.
-- [ ] Steps the user has to do (👤): 2, 23, 26, 27, 32, 33, 84, 85, 89.
+- [x] Go through the checklist from source (05-12-2026).
+  - Validation: steps 1–103 of `docs/MANUAL-CHECKLIST.md`, with the results
+    recorded there; the failures found (36, 40, 86, 93, 94, 99) and the
+    findings of an independent review were fixed with regression tests
+    (rows 104–111). `pytest`: 218 pass.
+  - Residual risk: partial steps (2, 3, 17, 23, 30, 35, 84, 92, 108) and rows
+    110 and 111, covered only by automated tests.
+- [ ] Steps the user has to do (👤): 26, 27, 32, 33, 85, 89.
 - [ ] Repeat the check with the executable (`build.ps1` →
   `dist\VirtualMacroTextInputer\VirtualMacroTextInputer.exe`): the acceptance
   criteria in [SPEC.md](SPEC.md#acceptance-criteria), plus icons and

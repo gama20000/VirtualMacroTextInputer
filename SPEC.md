@@ -43,7 +43,8 @@ has and an on-screen panel, with no extra hardware.
   suspend/resume, quit.
 - Restores the active/suspended state, the active set and the panel visibility
   from the previous session. A single instance (a second launch opens the
-  first one's settings).
+  first one's settings, or only warns if it asked for another configuration
+  folder).
 - Notification-area icons: cyan outline (active) and grey with a red dot
   (suspended). Application logo: key «1» → cursor.
 
@@ -156,7 +157,8 @@ has and an on-screen panel, with no extra hardware.
   deletes without asking; applied and saved as soon as it changes.
 - Preference «Start automatically with Windows»: actually enables or disables
   startup (including the Windows startup approval) and clearly says so if the
-  change cannot be applied.
+  change cannot be applied. Start-up and unrelated saves do not undo a
+  disable made in Task Manager.
 - Archive: an «Archive» divider with the archived macros and a search (title,
   text, key); archive with a button or by dragging into that area; archived
   macros are out of the keys and the panel; restoring with the key in use asks
@@ -217,7 +219,8 @@ has and an on-screen panel, with no extra hardware.
 
 - No network. Macro texts stay in the user's local files.
 - «Paste» mode replaces the clipboard without preserving its previous content
-  (accepted).
+  (accepted). The macro text is excluded from the Windows clipboard history
+  and cloud sync.
 
 ## Performance and compatibility
 

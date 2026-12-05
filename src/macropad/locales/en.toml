@@ -48,7 +48,7 @@ malformed = "malformed key binding «{text}»"
 unknown_mod = "unknown modifier «{mod}» in «{text}»"
 repeated_mod = "repeated modifier «{mod}» in «{text}»"
 placeholder = "click and press a key"
-tooltip = "Click and press the key (or combination) to assign."
+tooltip = "Click (or press Enter), then press the key or combination to assign. Esc cancels."
 press_now = "press a key…"
 unsupported = "unsupported key — try another"
 
@@ -300,6 +300,7 @@ add_title = "Add application"
 add_label = "Executable name (e.g. notepad.exe):"
 
 [prefs]
+autostart_unmanaged = "This instance was opened with --no-autostart: it does not change starting with Windows."
 panel_key_none_tip = "No key to show/hide the panel"
 panel_key = "Panel key:"
 warn_key_conflict = "Warn when a key assigned with the mouse is already in use"
@@ -344,6 +345,7 @@ export_replace = "Replace"
 toml_filter = "Virtual Macro Text Inputer sets (*.toml)"
 
 [status]
+changed_meanwhile = "The configuration changed in the meantime; nothing was modified. Try again."
 swapped = "Swapped places: «{a}» and «{b}»."
 undo_hint = "(Ctrl+Z undoes)"
 nothing_to_undo = "No deletions to undo in this set."
@@ -411,6 +413,7 @@ conflict = "The key {key} is already assigned to «{title}». Nothing was change
 conflict_title = "Key in use"
 
 [app]
+other_instance = "The program is already running with another configuration folder:\n{folder}\n\nQuit it (icon next to the clock ▸ Quit) before opening this one."
 legacy_running = "{old} (the version with the old name) is still running. Close it (icon next to the clock ▸ Quit) and open {new} again; with both open, macros would be typed twice."
 
 [sound]

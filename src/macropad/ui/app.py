@@ -3,6 +3,8 @@ observador de ficheiros, tema, idioma e persistência do estado."""
 from __future__ import annotations
 
 import logging
+import os
+import re
 from pathlib import Path
 from typing import Optional
 
@@ -24,6 +26,13 @@ from . import theme
 log = logging.getLogger(__name__)
 
 
+def same_folder(a, b) -> bool:
+    try:
+        return os.path.normcase(Path(a).resolve()) == os.path.normcase(Path(b).resolve())
+    except OSError:
+        return False
+
+
 class _Bridge(QObject):
     """Reencaminha chamadas de outras threads para a thread da interface."""
     engine_event = Signal(str, object)
@@ -39,14 +48,18 @@ class _WindowStyler(QObject):
         self.app = app
 
     def eventFilter(self, obj, e):
-        if e.type() == QEvent.Show and isinstance(obj, QWidget) and obj.isWindow():
-            self.app.style_window(obj)
+        t = e.type()
+        if t in (QEvent.Show, QEvent.ActivationChange, QEvent.ThemeChange)                 and isinstance(obj, QWidget) and obj.isWindow():
+            if t == QEvent.Show:
+                self.app.style_window(obj)
+            else:       # depois do Qt, que repõe a barra de título conforme a paleta
+                QTimer.singleShot(0, obj, lambda w=obj: self.app.style_window(w))
         return False
 
 
 class MacropadApp(QObject):
     def __init__(self, qapp: QApplication, root: Path, platform,
-                 server: Optional[QLocalServer] = None):
+                 server: Optional[QLocalServer] = None, manage_autostart: bool = True):
         super().__init__()
         self.qapp = qapp
         self.platform = platform
@@ -56,6 +69,12 @@ class MacropadApp(QObject):
         i18n.set_language(self.store.settings.idioma)
         if startup_issues:                    # mensagens no idioma escolhido
             startup_issues = self.store.load_all()
+        self.manage_autostart = manage_autostart
+        # última preferência de arranque aplicada ao registo (None = ainda nada).
+        # Com o config.toml ilegível, as predefinições não são uma escolha do
+        # utilizador: o registo só muda se a preferência mudar a partir delas.
+        self._autostart_applied: Optional[bool] = (
+            self.store.settings.arrancar_com_windows if self.store.settings_invalid else None)
         self.state = self.store.load_state()
         migration_msgs = self.store.migrate(self.state)
 
@@ -139,13 +158,20 @@ class MacropadApp(QObject):
         self.pal = pal
         self.qapp.setPalette(theme.qpalette(pal))
         self.qapp.setStyleSheet(theme.stylesheet(pal))
-        for w in self.qapp.topLevelWidgets():
-            if w.isVisible():
-                self.style_window(w)
+        self._style_visible_windows()
+        # outra vez depois de o Qt tratar a mudança de paleta: ao passar para um
+        # tema claro repõe a barra de título clara, por cima deste estilo
+        for delay in (0, 250):
+            QTimer.singleShot(delay, self, self._style_visible_windows)
         if getattr(self, "panel", None) is not None:
             self.panel.rebuild()
         if getattr(self, "config_window", None) is not None:
             self.config_window.set_palette(pal)   # sem recarregar os dados
+
+    def _style_visible_windows(self) -> None:
+        for w in self.qapp.topLevelWidgets():
+            if w.isVisible():
+                self.style_window(w)
 
     def _poll_system_theme(self) -> None:
         if self.store.settings.tema == "automatico":
@@ -379,20 +405,48 @@ class MacropadApp(QObject):
             pass
         return ""
 
-    def _sync_autostart(self) -> Optional[str]:
-        """Põe o arranque com o Windows de acordo com a preferência e confirma
-        que ficou aplicado. Devolve None ou a mensagem de erro."""
-        want = self.store.settings.arrancar_com_windows
+    def _owns_autostart_entry(self, entry: str) -> bool:
+        """A entrada de arranque existente refere-se a esta pasta de configuração?"""
+        from ..__main__ import default_root
+        m = re.search(r'--config-dir\s+"([^"]*)"', entry)
         try:
-            # Sempre: ao ativar reescreve o comando (pode ter mudado); ao
-            # desativar apaga a entrada, e em ambos os casos a do nome antigo.
-            self.platform.set_autostart(want, self.autostart_args())
-            if self.platform.get_autostart() != want:
-                raise OSError(tr("msg.autostart_blocked"))
+            other = Path(m.group(1)) if m else default_root()
+            return other.resolve() == Path(self.store.root).resolve()
+        except OSError:
+            return False
+
+    def _sync_autostart(self) -> Optional[str]:
+        """Mantém o arranque com o Windows de acordo com a preferência. Devolve
+        None ou a mensagem de erro.
+
+        * Quando a preferência muda: aplica (e volta a aprovar no Gestor de
+          Tarefas, se for ativada) e confirma o resultado.
+        * No arranque: só atualiza o comando, sem anular uma desativação feita
+          no Gestor de Tarefas. Uma instância com pasta própria não toca numa
+          entrada que pertence a outra pasta.
+        * Nas restantes gravações não toca no registo."""
+        if not self.manage_autostart:
+            return None
+        want = self.store.settings.arrancar_com_windows
+        changed = self._autostart_applied is not None and want != self._autostart_applied
+        if self._autostart_applied is not None and not changed:
+            return None
+        try:
+            if changed:
+                self.platform.set_autostart(want, self.autostart_args())
+                if self.platform.get_autostart() != want:
+                    raise OSError(tr("msg.autostart_blocked"))
+            else:
+                entry = self.platform.autostart_entry()
+                if not (entry and self.autostart_args()
+                        and not self._owns_autostart_entry(entry)):
+                    # em ambos os casos apaga também a entrada do nome antigo
+                    self.platform.set_autostart(want, self.autostart_args(), approve=False)
         except OSError as e:
             log.exception("não foi possível atualizar o arranque automático")
             return tr("msg.autostart_on_failed" if want else "msg.autostart_off_failed",
                       err=e.strerror or str(e))
+        self._autostart_applied = want
         return None
 
     def _on_files_changed(self, paths) -> None:
@@ -448,9 +502,16 @@ class MacropadApp(QObject):
         if sock is None:
             return
         sock.waitForReadyRead(500)
-        sock.readAll()
+        # "show\n<pasta de configuração de quem pede>"
+        _cmd, _sep, folder = bytes(sock.readAll()).decode("utf-8", "replace").partition("\n")
+        same = not folder or same_folder(folder, self.store.root)
+        if not same:
+            sock.write(f"other\n{self.store.root}".encode("utf-8"))
+            sock.flush()
+            sock.waitForBytesWritten(500)
         sock.disconnectFromServer()
-        self.show_config()
+        if same:
+            self.show_config()
 
     # -------------------------------------------------------------- saída
     def quit(self) -> None:
@@ -466,4 +527,7 @@ class MacropadApp(QObject):
         if self.config_window is not None:
             self.config_window.dispose()
         self.tray.hide()
-        self.qapp.quit()
+        # exit() e não quit(): no Qt 6, quit() pede primeiro o fecho das janelas
+        # e os closeEvent daqui (que só escondem) anulavam a saída; o do painel
+        # gravava-o ainda como oculto.
+        self.qapp.exit(0)

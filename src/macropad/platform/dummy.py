@@ -63,9 +63,18 @@ class DummyPlatform:
     def get_autostart(self) -> bool:
         return self._autostart
 
-    def set_autostart(self, enabled: bool, extra_args: str = "") -> None:
+    autostart_command_stored: Optional[str] = None
+
+    def autostart_entry(self) -> Optional[str]:
+        return self.autostart_command_stored
+
+    def set_autostart(self, enabled: bool, extra_args: str = "",
+                      approve: bool = True) -> None:
         if self.fail_autostart:
             raise OSError("acesso negado (simulado)")
+        self.autostart_calls = getattr(self, "autostart_calls", [])
+        self.autostart_calls.append((enabled, extra_args, approve))
+        self.autostart_command_stored = f"macropad {extra_args}".strip() if enabled else None
         self._autostart = enabled
         self.autostart_args = extra_args
 
@@ -75,6 +84,3 @@ class DummyPlatform:
     def play_sound(self, kind: str) -> None:
         """Som do sistema (ver ``RESET_SOUNDS``); aqui só fica registado."""
         self.sounds.append(kind)
-
-    def is_elevated_hint(self) -> str:
-        return ""

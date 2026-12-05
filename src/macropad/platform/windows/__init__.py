@@ -119,7 +119,7 @@ class WindowsPlatform:
         data = (text + "\0").encode("utf-16-le")
         h = w.GlobalAlloc(w.GMEM_MOVEABLE, len(data))
         if not h:
-            raise MemoryError("GlobalAlloc falhou")
+            raise MemoryError(tr("win.clipboard_set"))
         p = w.GlobalLock(h)
         if not p:
             w.GlobalFree(h)
@@ -149,10 +149,46 @@ class WindowsPlatform:
                     w.GlobalFree(h)
                     raise OSError(tr("win.clipboard_set"))
                 # a partir daqui a memória pertence ao sistema
+                self._mark_clipboard_private()
             finally:
                 w.CloseClipboard()
         finally:
             w.DestroyWindow(owner)
+
+    @staticmethod
+    def _mark_clipboard_private() -> None:
+        """Com a área aberta: o texto das macros não deve ficar no histórico
+        nem na nuvem, e os monitores que respeitam a marca não a disputam. Se
+        falhar, a colagem faz-se na mesma."""
+        for name in w.CLIPBOARD_PRIVATE_FORMATS:
+            fmt = w.RegisterClipboardFormatW(name)
+            h = w.GlobalAlloc(w.GMEM_MOVEABLE | w.GMEM_ZEROINIT, 4) if fmt else None
+            if h and not w.SetClipboardData(fmt, h):
+                w.GlobalFree(h)
+
+    # Depois de escrever na área de transferência, os programas que a vigiam
+    # abrem-na para ler. Se o Ctrl+V chegar nessa altura, a aplicação de destino
+    # não a consegue abrir e não cola nada. Por isso espera-se pelo menos
+    # CLIP_MIN e até a área estar livre durante CLIP_QUIET (no máximo CLIP_MAX).
+    CLIP_MIN = 0.15
+    CLIP_QUIET = 0.05
+    CLIP_MAX = 0.6
+    PASTE_DELAY = 0.1          # tempo para a aplicação ler depois do Ctrl+V
+
+    def _wait_clipboard_free(self) -> None:
+        start = time.monotonic()
+        free_since: Optional[float] = None
+        while True:
+            now = time.monotonic()
+            if w.GetOpenClipboardWindow():
+                free_since = None
+            elif free_since is None:
+                free_since = now
+            if now - start >= self.CLIP_MAX or (
+                    now - start >= self.CLIP_MIN and free_since is not None
+                    and now - free_since >= self.CLIP_QUIET):
+                return
+            time.sleep(0.005)
 
     def send_text(self, text: str, mode: str,
                   still_ok: Optional[Callable[[], bool]] = None) -> None:
@@ -162,12 +198,13 @@ class WindowsPlatform:
             return
         if mode == "colar":
             self._set_clipboard(text)
+            self._wait_clipboard_free()
             if still_ok is not None and not still_ok():
                 return                # a janela mudou: não colar noutro sítio
             self._tap_vk(w.VK_V, with_ctrl=True)
             # A aplicação lê a área de transferência de forma assíncrona; dar
             # tempo antes de um eventual passo seguinte a substituir.
-            time.sleep(0.08)
+            time.sleep(self.PASTE_DELAY)
         else:
             self._type_unicode(text)
 
@@ -283,8 +320,19 @@ class WindowsPlatform:
             pass
         return True
 
-    def set_autostart(self, enabled: bool, extra_args: str = "") -> None:
-        """Ativa/desativa o arranque. Lança OSError se não for possível."""
+    def autostart_entry(self) -> Optional[str]:
+        """Comando gravado na chave Run (None se não houver entrada)."""
+        import winreg
+        try:
+            with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
+                return str(winreg.QueryValueEx(k, APP_NAME)[0])
+        except OSError:
+            return None
+
+    def set_autostart(self, enabled: bool, extra_args: str = "",
+                      approve: bool = True) -> None:
+        """Ativa/desativa o arranque. Lança OSError se não for possível.
+        ``approve=False`` mantém uma desativação feita no Gestor de Tarefas."""
         import winreg
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, RUN_KEY) as k:
             if enabled:
@@ -296,7 +344,7 @@ class WindowsPlatform:
                 except FileNotFoundError:
                     pass
         self._remove_legacy_autostart()
-        if enabled:
+        if enabled and approve:
             # Se o utilizador a tinha desativado no Gestor de Tarefas, reativa.
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, self.APPROVED_KEY) as k:
                 winreg.SetValueEx(k, APP_NAME, 0, winreg.REG_BINARY, bytes([2] + [0] * 11))
@@ -329,7 +377,3 @@ class WindowsPlatform:
         if code is not None:
             import winsound
             winsound.MessageBeep(code)
-
-    def is_elevated_hint(self) -> str:
-        return ("O Windows impede que uma aplicação sem privilégios intercete ou "
-                "envie teclas para janelas executadas como administrador.")

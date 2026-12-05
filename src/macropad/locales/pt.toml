@@ -49,7 +49,7 @@ malformed = "associação mal formada «{text}»"
 unknown_mod = "modificador desconhecido «{mod}» em «{text}»"
 repeated_mod = "modificador repetido «{mod}» em «{text}»"
 placeholder = "clique e prima uma tecla"
-tooltip = "Clique e prima a tecla (ou combinação) a associar."
+tooltip = "Clique (ou prima Enter) e prima a tecla ou combinação a associar. Esc cancela."
 press_now = "prima uma tecla…"
 unsupported = "tecla não suportada — tente outra"
 
@@ -301,6 +301,7 @@ add_title = "Adicionar aplicação"
 add_label = "Nome do executável (ex.: notepad.exe):"
 
 [prefs]
+autostart_unmanaged = "Esta instância foi aberta com --no-autostart: não altera o arranque com o Windows."
 panel_key_none_tip = "Sem tecla para mostrar/ocultar o painel"
 panel_key = "Tecla do painel:"
 warn_key_conflict = "Avisar quando a tecla atribuída com o rato já está em uso"
@@ -345,6 +346,7 @@ export_replace = "Substituir"
 toml_filter = "Conjuntos Virtual Macro Text Inputer (*.toml)"
 
 [status]
+changed_meanwhile = "A configuração mudou entretanto; nada foi alterado. Repita a ação."
 swapped = "Trocadas de lugar: «{a}» e «{b}»."
 undo_hint = "(Ctrl+Z anula)"
 nothing_to_undo = "Não há eliminações para anular neste conjunto."
@@ -412,6 +414,7 @@ conflict = "A tecla {key} já está atribuída a «{title}». Não foi alterada.
 conflict_title = "Tecla em uso"
 
 [app]
+other_instance = "O programa já está a correr com outra pasta de configuração:\n{folder}\n\nSaia dele (ícone junto ao relógio ▸ Sair) antes de abrir este."
 legacy_running = "O {old} (versão com o nome antigo) ainda está a correr. Feche-o (ícone junto ao relógio ▸ Sair) e volte a abrir o {new}; com os dois abertos, as macros seriam escritas duas vezes."
 
 [sound]

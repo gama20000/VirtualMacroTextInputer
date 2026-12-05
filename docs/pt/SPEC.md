@@ -41,7 +41,7 @@ no ecrã, sem hardware adicional.
   ativo, suspender/reativar, sair.
 - Recupera o estado ativo/suspenso, o conjunto ativo e a visibilidade do painel
   da sessão anterior. Uma única instância (a segunda abre a configuração da
-  primeira).
+  primeira, ou apenas avisa se pediu outra pasta de configuração).
 - Ícones da área de notificação: contorno ciano (ativo) e cinzento com ponto
   vermelho (suspenso). Logótipo da aplicação: tecla «1» → cursor.
 
@@ -158,7 +158,9 @@ no ecrã, sem hardware adicional.
   sem perguntar; aplica-se e grava-se logo ao mudar.
 - Preferência «Arrancar automaticamente com o Windows»: ativa ou desativa de
   facto o arranque (incluindo a aprovação de arranque do Windows) e mostra uma
-  indicação clara se não for possível aplicar a alteração.
+  indicação clara se não for possível aplicar a alteração. O arranque do
+  programa e as gravações sem relação não anulam uma desativação feita no
+  Gestor de Tarefas.
 - Arquivo: divisória «Arquivo» com as macros arquivadas e pesquisa (título,
   texto, tecla); arquivar por botão ou arrastando para essa área; arquivadas
   ficam fora das teclas e do painel; restaurar com tecla ocupada pede
@@ -220,7 +222,8 @@ no ecrã, sem hardware adicional.
 
 - Sem rede. Os textos das macros ficam em ficheiros locais do utilizador.
 - O modo «colar» substitui a área de transferência sem preservar o conteúdo
-  anterior (aceite).
+  anterior (aceite). O texto da macro fica fora do histórico da área de
+  transferência do Windows e da sincronização na nuvem.
 
 ## Desempenho e compatibilidade
 

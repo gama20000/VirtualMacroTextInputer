@@ -127,6 +127,14 @@ GlobalUnlock = _fn(kernel32, "GlobalUnlock", wintypes.BOOL, wintypes.HGLOBAL)
 GlobalFree = _fn(kernel32, "GlobalFree", wintypes.HGLOBAL, wintypes.HGLOBAL)
 GetClipboardData = _fn(user32, "GetClipboardData", wintypes.HANDLE, wintypes.UINT)
 GetClipboardOwner = _fn(user32, "GetClipboardOwner", wintypes.HWND)
+GetOpenClipboardWindow = _fn(user32, "GetOpenClipboardWindow", wintypes.HWND)
+RegisterClipboardFormatW = _fn(user32, "RegisterClipboardFormatW", wintypes.UINT, wintypes.LPCWSTR)
+GMEM_ZEROINIT = 0x0040
+# Formatos que pedem aos monitores, ao histórico (Win+V) e à sincronização na
+# nuvem para ignorarem o conteúdo (o valor é um DWORD a zero).
+CLIPBOARD_PRIVATE_FORMATS = ("ExcludeClipboardContentFromMonitorProcessing",
+                             "CanIncludeInClipboardHistory",
+                             "CanUploadToCloudClipboard")
 
 # Janela «só de mensagens» que é a dona da área de transferência: com
 # OpenClipboard(NULL), EmptyClipboard deixa o dono a NULL e SetClipboardData falha.

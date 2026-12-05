@@ -183,19 +183,17 @@ class ConfigWindow(QWidget):
         row.addWidget(QLabel(tr("state.label")))
         self.btn_on = QPushButton("●  " + tr("state.active"), objectName="stateOn")
         self.btn_off = QPushButton(theme.PAUSE + "  " + tr("state.suspended"), objectName="stateOff")
-        grp = QButtonGroup(self)
-        grp.setExclusive(True)
+        # sem QButtonGroup exclusivo: nele o Tab só chega ao botão marcado
         for b in (self.btn_on, self.btn_off):
             b.setCheckable(True)
             b.setCursor(Qt.PointingHandCursor)
             b.setFocusPolicy(Qt.StrongFocus)
-            grp.addButton(b)
             row.addWidget(b)
         hk = self.app.store.settings.tecla_suspensao
         self.btn_on.setToolTip(tr("state.on_tip", hotkey=hk))
         self.btn_off.setToolTip(tr("state.off_tip", hotkey=hk))
-        self.btn_on.clicked.connect(lambda: self.app.engine.set_suspended(False))
-        self.btn_off.clicked.connect(lambda: self.app.engine.set_suspended(True))
+        self.btn_on.clicked.connect(lambda: self._choose_state(False))
+        self.btn_off.clicked.connect(lambda: self._choose_state(True))
         root.addWidget(top)
 
         self.tabs = QTabWidget()
@@ -309,7 +307,7 @@ class ConfigWindow(QWidget):
         self.archive_search.setPlaceholderText(tr("archive.search"))
         self.archive_search.setClearButtonEnabled(True)
         self.archive_search.setMinimumWidth(280)
-        self.archive_search.textChanged.connect(lambda _t: self._refresh_grid())
+        self.archive_search.textChanged.connect(lambda _t: self._on_search())
         arow.addWidget(self.archive_search)
         zl.addLayout(arow)
         self.archive_grid = MacroGrid(self.pal, archived=True)
@@ -697,6 +695,9 @@ class ConfigWindow(QWidget):
         form.addRow(tr("prefs.language"), self.p_lang)
 
         self.p_autostart = QCheckBox(tr("prefs.autostart"))
+        if not self.app.manage_autostart:
+            self.p_autostart.setEnabled(False)
+            self.p_autostart.setToolTip(tr("prefs.autostart_unmanaged"))
         self.p_autostart.toggled.connect(self._on_prefs_edit)
         form.addRow("", self.p_autostart)
         self.autostart_error = QLabel(objectName="error")
@@ -902,6 +903,21 @@ class ConfigWindow(QWidget):
                 "error": i in bad, "dup": i in dups, "tip": tip, "count": count,
                 "icon": None if m.is_counter else media_action(m.texto)}
 
+    def _on_search(self) -> None:
+        """Pesquisa no Arquivo: o que deixa de estar à vista deixa de estar
+        selecionado."""
+        q = self.archive_search.text()
+        hidden = [i for i in self.selected
+                  if self.ms and 0 <= i < len(self.ms.macros) and self.ms.macros[i].arquivada
+                  and not ops.matches_query(self.ms.macros[i], q)]
+        if hidden:
+            self.selected = [i for i in self.selected if i not in hidden]
+            if self.cur in hidden:
+                self.cur = self.selected[0] if self.selected else -1
+        self._refresh_grid()
+        if hidden:
+            self._load_editor()
+
     def _refresh_grid(self) -> None:
         if not self.ms:
             self.grid.set_tiles([], -1)
@@ -1049,9 +1065,14 @@ class ConfigWindow(QWidget):
         if self._loading:
             return
         sel = grid.selected_real()
-        if not sel:
-            return
         other = self.archive_grid if grid is self.grid else self.grid
+        if not sel:
+            # clique numa zona vazia: sem realce não pode ficar nada escolhido
+            # (Delete ou «Arquivar» atuariam sobre um item não assinalado)
+            if not other.selected_real():
+                self.selected, self.cur = [], -1
+                self._load_editor()
+            return
         other.blockSignals(True)
         other.clearSelection()
         other.setCurrentRow(-1)
@@ -1251,24 +1272,34 @@ class ConfigWindow(QWidget):
             self.f_title.setFocus()
             self.f_title.selectAll()
 
+    def _changed_meanwhile(self, ms) -> bool:
+        """Depois de uma pergunta: o conjunto em edição ainda é o mesmo objeto?
+        Com o diálogo aberto, uma alteração externa ou uma mudança de conjunto
+        pode ter recarregado tudo, e os índices anteriores já não valem."""
+        if self.ms is ms and self.app.config_window is self:
+            return False
+        self.show_status(tr("status.changed_meanwhile"), error=True)
+        return True
+
     def _delete_macro(self) -> None:
         """Elimina a macro selecionada, ou todas as selecionadas."""
         targets = self._sel_macros()
         if not targets:
             return
         pref_error = ""
+        ms = self.ms
         if len(targets) > 1:
             # várias: confirmação sempre, com a quantidade
             ok, _ = ask(self, tr("delete.many_title"), tr("delete.many_text", n=len(targets)),
                         yes=tr("delete.confirm_n", n=len(targets)), danger=True)
-            if not ok:
+            if not ok or self._changed_meanwhile(ms):
                 return
         elif self.app.store.settings.confirmar_eliminacao:
             ok, dont_ask = ask(self, tr("delete.title"),
                                tr("delete.text", title=targets[0].display_title()),
                                yes=tr("delete.confirm"), checkbox=tr("delete.dont_ask"),
                                danger=True)
-            if not ok:
+            if not ok or self._changed_meanwhile(ms):
                 return
             if dont_ask:
                 s = self.app.store.settings.clone()
@@ -1324,6 +1355,7 @@ class ConfigWindow(QWidget):
         idxs = [i for i in idxs if 0 <= i < n]
         if not idxs:
             return
+        ms = self.ms
         items = [self.ms.macros[i] for i in idxs]
         anchor_m = self.ms.macros[anchor] if 0 <= anchor < n else None
         # troca com um espaço vazio (mesma área, um só item)
@@ -1370,6 +1402,8 @@ class ConfigWindow(QWidget):
                                 tr("restore.conflict", key=m.tecla, title=m.display_title(),
                                    other=other.display_title()),
                                 yes=tr("restore.replace"))
+                    if self._changed_meanwhile(ms):
+                        return
                     if not ok:
                         continue
                     if anchor_m is other:
@@ -1458,6 +1492,7 @@ class ConfigWindow(QWidget):
         """Troca ``a`` (arrastada) com ``b``. Entre áreas, a que passa para
         «Ativo» pode ter a tecla de outra macro ativa: pergunta como em
         «Restaurar» (Substituir manda essa para o Arquivo; Cancelar desfaz)."""
+        ms = self.ms
         ia, ib = ops.index_of(self.ms, a), ops.index_of(self.ms, b)
         between = a.arquivada != b.arquivada
         if not ops.swap_places(self.ms, ia, ib):
@@ -1472,6 +1507,8 @@ class ConfigWindow(QWidget):
                             tr("restore.conflict", key=restored.tecla,
                                title=restored.display_title(), other=other.display_title()),
                             yes=tr("restore.replace"))
+                if self._changed_meanwhile(ms):
+                    return
                 if not ok:
                     ops.swap_places(self.ms, ops.index_of(self.ms, a), ops.index_of(self.ms, b))
                     return
@@ -1499,6 +1536,7 @@ class ConfigWindow(QWidget):
     def _restore_indices(self, idxs: list[int]) -> None:
         """Restaura macros arquivadas, pedindo confirmação em caso de conflito
         de tecla (Substituir troca-a com a ativa; Cancelar não altera essa)."""
+        ms = self.ms
         targets = [self.ms.macros[i] for i in idxs if self.ms.macros[i].arquivada]
         restored = []
         for m in targets:
@@ -1512,6 +1550,8 @@ class ConfigWindow(QWidget):
                             tr("restore.conflict", key=m.tecla, title=m.display_title(),
                                other=other.display_title()),
                             yes=tr("restore.replace"))
+                if self._changed_meanwhile(ms):
+                    return
                 if not ok:
                     continue
                 ops.restore_replacing(self.ms, i, j)
@@ -1589,7 +1629,12 @@ class ConfigWindow(QWidget):
         if e.type() != QEvent.KeyPress:
             return False
         fw = QApplication.focusWidget()
-        if fw is None or fw.window() is not self or _is_editable(fw):
+        # sem foco (o widget que o tinha foi escondido, por ex. ao eliminar a
+        # última macro arquivada) os atalhos chegam à própria janela
+        if fw is None:
+            if obj is not self:
+                return False
+        elif fw.window() is not self or _is_editable(fw):
             return False
         if self.tabs.currentIndex() != 0:
             return False
@@ -2061,6 +2106,11 @@ class ConfigWindow(QWidget):
         susp = self.app.engine.suspended
         self.btn_on.setChecked(not susp)
         self.btn_off.setChecked(susp)
+
+    def _choose_state(self, suspended: bool) -> None:
+        self.app.engine.set_suspended(suspended)
+        # clicar no botão já marcado desmarcava-o (e o motor não emite evento)
+        self._refresh_state_buttons()
 
     def on_engine_state(self) -> None:
         self._refresh_state_buttons()
