@@ -33,8 +33,8 @@
     descarregado corre no PC do utilizador.
   - Validação manual: o utilizador envia a etiqueta e abre o `.exe`
     descarregado.
-  - Dependências ou bloqueios: o utilizador envia o commit e a etiqueta; o
-    workflow ainda não correu (só pode correr no GitHub).
+  - Progresso: o workflow publicou as releases `v0.5.0` e `v0.6.0`; falta
+    registar a verificação, pelo utilizador, de um ficheiro descarregado.
 - [x] Licença: MIT (`Q-030`), `LICENSE` na raiz.
 
 ## Fase 3 — Validação manual no Windows e distribuição
@@ -55,6 +55,15 @@ Retomada em 05-12-2026, a pedido do utilizador.
   ícones e as traduções foram incluídos.
 
 ## Concluídas
+
+### Versão 0.6.1 (05-12-2026)
+
+- [x] Correções da verificação manual no Windows e de mais duas revisões (modo
+  «colar», Sair, painel dentro do ecrã, barra de título, janela de
+  configuração, campo Tecla, entrada de arranque com o Windows, ficheiros
+  inválidos). Detalhes em `docs/pt/VERIFICACAO-MANUAL.md`.
+  - Validação: `pytest` 218 passam; comportamento repetido no Windows a partir
+    do código.
 
 ### Versão 0.5 (15-11-2026)
 

@@ -30,8 +30,8 @@
     `VirtualMacroTextInputer.exe` and its `.sha256`; the downloaded file runs
     on the user's PC.
   - Manual validation: the user pushes the tag and opens the downloaded `.exe`.
-  - Dependencies or blockers: the user pushes the commit and the tag; the
-    workflow has not run yet (it can only run on GitHub).
+  - Progress: the workflow published releases `v0.5.0` and `v0.6.0`; the
+    user's check of a downloaded file is not recorded yet.
 - [x] Licence: MIT (`Q-030`), `LICENSE` at the root.
 
 ## Phase 3 — Manual validation on Windows and distribution
@@ -52,6 +52,14 @@ Resumed on 05-12-2026 at the user's request.
   translations included.
 
 ## Completed
+
+### Version 0.6.1 (05-12-2026)
+
+- [x] Fixes from the manual check on Windows and from two further reviews (paste
+  mode, Quit, panel kept on screen, title bar, settings window, key field,
+  Windows startup entry, invalid files). Details in
+  `docs/MANUAL-CHECKLIST.md`.
+  - Validation: `pytest` 218 pass; behaviour re-checked on Windows from source.
 
 ### Version 0.5 (15-11-2026)
 
