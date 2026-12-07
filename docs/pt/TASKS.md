@@ -60,6 +60,15 @@ Retomada em 05-12-2026, a pedido do utilizador.
 
 ## Concluídas
 
+### Por publicar (07-12-2026)
+
+- [x] Separador «Macros»: os botões de criar (Nova macro, Contador, Espaço vazio)
+  e o zoom passam para uma barra fixa por cima das grelhas, fora da zona que
+  rola.
+  - Validação: `pytest` 219 passam (teste novo: a barra não rola); capturas em
+    Noturno/português e Diurno/inglês com 36 macros. Risco: a imagem do README
+    `docs/images/settings.png` ainda mostra a disposição antiga.
+
 ### Versão 0.6.1 (05-12-2026)
 
 - [x] Correções da verificação manual no Windows e de mais duas revisões (modo

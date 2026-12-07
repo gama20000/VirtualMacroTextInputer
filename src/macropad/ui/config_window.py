@@ -252,9 +252,9 @@ class ConfigWindow(QWidget):
         self.zoom_fit_btn = QToolButton(text=tr("macros.zoom_fit"), checkable=True)
         self.zoom_fit_btn.setToolTip(tr("macros.zoom_fit_tip"))
         self.zoom_fit_btn.toggled.connect(self._zoom_fit_toggled)
-        for b in (self.zoom_out_btn, self.zoom_label, self.zoom_in_btn, self.zoom_fit_btn):
+        zoom_widgets = (self.zoom_out_btn, self.zoom_label, self.zoom_in_btn, self.zoom_fit_btn)
+        for b in zoom_widgets:
             b.setFocusPolicy(Qt.NoFocus)
-            hrow.addWidget(b)
         al.addLayout(hrow)
         self.active_box = QFrame(objectName="activebox")
         bl = QHBoxLayout(self.active_box)
@@ -274,7 +274,6 @@ class ConfigWindow(QWidget):
         crow.addStretch(1)
         al.addLayout(crow)
 
-        brow = QHBoxLayout()
         self.add_btn = QPushButton("＋  " + tr("macros.new"))
         self.add_btn.clicked.connect(lambda: self._add_item("texto"))
         self.add_counter_btn = QPushButton("＋  " + tr("macros.new_counter"))
@@ -283,10 +282,6 @@ class ConfigWindow(QWidget):
         self.add_space_btn = QPushButton("＋  " + tr("macros.new_space"))
         self.add_space_btn.setToolTip(tr("macros.new_space_tip"))
         self.add_space_btn.clicked.connect(lambda: self._add_item("espaco"))
-        for b in (self.add_btn, self.add_counter_btn, self.add_space_btn):
-            brow.addWidget(b)
-        brow.addStretch(1)
-        al.addLayout(brow)
         hint = QLabel(tr("macros.drag_hint"), objectName="hint", wordWrap=True)
         al.addWidget(hint)
         gl.addWidget(self.active_zone)
@@ -333,6 +328,20 @@ class ConfigWindow(QWidget):
         self.macros_split.setChildrenCollapsible(False)
         self.macros_split.setHandleWidth(7)
         self.macros_split.addWidget(scroll)
+
+        # barra fixa por cima da zona rolável: criar à esquerda, zoom à direita.
+        # Fica fora da área que rola, por isso está sempre visível.
+        toolbar = QWidget(objectName="toolbar")
+        tl = QHBoxLayout(toolbar)
+        tl.setContentsMargins(14, 6, 14, 6)
+        tl.setSpacing(6)
+        for b in (self.add_btn, self.add_counter_btn, self.add_space_btn):
+            tl.addWidget(b)
+        tl.addStretch(1)
+        for b in zoom_widgets:
+            tl.addWidget(b)
+        self.macros_toolbar = toolbar
+        v.addWidget(toolbar)
         v.addWidget(self.macros_split, 1)
 
         ed = QWidget(objectName="editor")

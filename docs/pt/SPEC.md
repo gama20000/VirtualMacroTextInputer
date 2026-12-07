@@ -92,6 +92,8 @@ no ecrã, sem hardware adicional.
   área Ativo usa o mesmo aspeto do painel (dimensões, cores, posições do título
   e da tecla, espaçamento, número de colunas, espaços vazios) e fica centrada;
   se não couber, pode ser percorrida sem cortar macros.
+- Os botões de criar (Nova macro, Contador, Espaço vazio) e o zoom ficam numa
+  barra fixa por cima das grelhas: não rolam nem encolhem com elas.
 - A pré-visualização Ativo e Arquivo em «Macros» tem zoom (−, +, a
   percentagem repõe 100 %, «Ajustar» encaixa a grelha Ativo completa na área
   visível e acompanha o redimensionamento; também Ctrl+roda do rato) sem mudar

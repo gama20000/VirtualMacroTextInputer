@@ -84,6 +84,7 @@ QWidget#well, QListWidget#grid {{ background: {p.well}; }}
 QWidget#well QLabel, QWidget#editor QLabel, QWidget#top QLabel {{ background: transparent; }}
 QWidget#editor {{ background: {p.surface}; }}
 QWidget#top {{ background: {p.surface}; border-bottom: 1px solid {p.border}; }}
+QWidget#toolbar {{ background: {p.surface}; border-bottom: 1px solid {p.border}; }}
 QLabel#hint {{ color: {p.muted}; font-size: 9pt; }}
 QLabel#error {{ color: {p.error}; }}
 QLabel#dupinfo {{ color: {p.warn}; }}

@@ -92,6 +92,8 @@ has and an on-screen panel, with no extra hardware.
   The Active area uses the panel's look (dimensions, colours, title and key
   positions, spacing, number of columns, empty spaces) and is centred; if it
   does not fit, it can be scrolled without cutting macros.
+- The creation buttons (New macro, Counter, Empty space) and the zoom are in a
+  fixed bar above the grids: they do not scroll or shrink with them.
 - The Active and Archive preview in «Macros» can be zoomed (−, +, the
   percentage resets to 100 %, «Fit» fits the whole Active grid in the visible
   area and follows resizes; also Ctrl+mouse wheel) without changing the real

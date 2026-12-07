@@ -57,6 +57,14 @@ Resumed on 05-12-2026 at the user's request.
 
 ## Completed
 
+### Unreleased (07-12-2026)
+
+- [x] «Macros» tab: the creation buttons (New macro, Counter, Empty space) and
+  the zoom move to a fixed bar above the grids, outside the scrolling area.
+  - Validation: `pytest` 219 pass (new test: the bar does not scroll); captures
+    in Night/Portuguese and Day/English with 36 macros. Risk: the README
+    screenshot `docs/images/settings.png` still shows the old layout.
+
 ### Version 0.6.1 (05-12-2026)
 
 - [x] Fixes from the manual check on Windows and from two further reviews (paste

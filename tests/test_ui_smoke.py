@@ -1212,6 +1212,34 @@ def test_zoom_da_previsualizacao_nao_muda_o_painel(app, qapp):
     assert app.store.settings.painel.tamanho_botao == 78
 
 
+def test_zoom_e_botoes_de_criar_ficam_fora_da_zona_rolavel(app, qapp):
+    """A barra de ferramentas está sempre visível: não rola com as grelhas."""
+    from macropad.core.model import Macro
+    w = _seed(app, [Macro(f"M{k}", "", "t") for k in range(60)])
+    w.resize(700, 420)
+    w.show()
+    qapp.processEvents()
+    bar = w.macros_toolbar
+    scroll = w.macros_scroll
+    fixos = (w.add_btn, w.add_counter_btn, w.add_space_btn, w.zoom_out_btn,
+             w.zoom_label, w.zoom_in_btn, w.zoom_fit_btn)
+    for b in fixos:
+        assert bar.isAncestorOf(b) and not scroll.isAncestorOf(b)
+        assert b.isVisible()
+    # a barra fica por cima da zona rolável e rolar não a move
+    assert bar.mapToGlobal(bar.rect().bottomLeft()).y() <= scroll.mapToGlobal(
+        scroll.rect().topLeft()).y()
+    antes = bar.mapToGlobal(bar.rect().topLeft())
+    scroll.verticalScrollBar().setValue(scroll.verticalScrollBar().maximum())
+    qapp.processEvents()
+    assert bar.mapToGlobal(bar.rect().topLeft()) == antes and w.add_btn.isVisible()
+    # o zoom continua sem receber o foco do teclado e os botões de criar funcionam
+    assert all(b.focusPolicy() == Qt.NoFocus for b in fixos[3:])
+    n = len(w.ms.macros)
+    w.add_btn.click()
+    assert len(w.ms.macros) == n + 1
+
+
 # ------------------------------------------- verificação manual e revisão 0.6
 def test_sair_encerra_com_configuracao_e_painel_abertos(app, qapp):
     from PySide6.QtCore import QTimer
