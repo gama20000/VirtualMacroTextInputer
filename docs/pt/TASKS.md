@@ -33,8 +33,9 @@
     descarregado corre no PC do utilizador.
   - Validação manual: o utilizador envia a etiqueta e abre o `.exe`
     descarregado.
-  - Progresso: o workflow publicou as releases `v0.5.0` e `v0.6.0`; falta
-    registar a verificação, pelo utilizador, de um ficheiro descarregado.
+  - Progresso: o workflow publicou as releases `v0.5.0`, `v0.6.0` e `v0.6.1`;
+    o agente correu o ficheiro `v0.6.1` descarregado no PC do utilizador
+    (06-12-2026); falta registar a verificação feita pelo utilizador.
 - [x] Licença: MIT (`Q-030`), `LICENSE` na raiz.
 
 ## Fase 3 — Validação manual no Windows e distribuição
@@ -53,6 +54,9 @@ Retomada em 05-12-2026, a pedido do utilizador.
   `dist\VirtualMacroTextInputer\VirtualMacroTextInputer.exe`): os critérios de
   aceitação de [SPEC.md](SPEC.md#critérios-de-aceitação), e confirmar que os
   ícones e as traduções foram incluídos.
+  - Progresso: verificação curta com o ficheiro da release `v0.6.1` em
+    06-12-2026 (linhas indicadas em `docs/pt/VERIFICACAO-MANUAL.md`); falta
+    repetir os restantes critérios de aceitação.
 
 ## Concluídas
 

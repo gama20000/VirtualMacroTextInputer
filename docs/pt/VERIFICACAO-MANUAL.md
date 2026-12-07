@@ -9,8 +9,14 @@ Legenda da coluna OK: ✅ verificado · ◐ parcial · ❌ falhou · ☐ por ver
 no Windows 10 (um ecrã 1920×1080, teclado português), a partir do código, com
 configurações de teste separadas: teclas e rato injetados com `SendInput`, hook
 de teclado, área de transferência e janelas reais, e a entrada de arranque do
-registo simulada, exceto onde foi reposta no fim. Não foi repetida com o
-executável compilado nem no Windows 11.
+registo simulada, exceto onde foi reposta no fim. A verificação completa não
+foi repetida com o executável compilado nem no Windows 11.
+
+Em 06-12-2026 o agente fez uma verificação curta com o `.exe` descarregado da
+release v0.6.1, com uma configuração de teste: linhas 1, 4, 5 (sem medir a
+pausa), 11–13, 19, 20, 34–36, 52, 86 (modo escolhido no ficheiro; 22 colagens
+certas), 105, 110 e 111. O teste impediu que as teclas enviadas pelo programa
+chegassem aos hooks de outros programas.
 
 Como começar:
 
@@ -103,7 +109,7 @@ Preparação: abra o Bloco de Notas e use o conjunto **Predefinido**, em que 1 �
 | # | Ação | Esperado | OK |
 |---|---|---|---|
 | 34 | Ícone junto ao relógio com macros ativas / suspensas | contorno ciano / cinzento com ponto vermelho | ✅ |
-| 35 | Ícone das janelas, da barra de tarefas e do `.exe` | logótipo (tecla «1» → cursor) | ◐ ícone do `.exe` verificado; falta a barra de tarefas |
+| 35 | Ícone das janelas, da barra de tarefas e do `.exe` | logótipo (tecla «1» → cursor) | ✅ |
 | 36 | Preferências ▸ Tema ▸ Diurno | interface clara; barra de título preta com texto e botões legíveis (configuração, painel e caixas de diálogo) | ✅ falhava (barra de título branca), corrigido e repetido |
 | 37 | Tema ▸ Noturno | interface e barra de título escuras | ✅ |
 | 38 | Tema ▸ Automático; mude o modo das aplicações no Windows (claro/escuro) | o programa acompanha em poucos segundos | ✅ |
@@ -209,10 +215,10 @@ Antes de começar: na configuração de teste, a tecla de suspensão anterior
 | # | Ação | Esperado | OK |
 |---|---|---|---|
 | 104 | Definições ▸ Macros: percorra o editor com Tab, passando pelo campo **Tecla**; depois clique nele (ou Enter) e prima Esc | o Tab só avança e não grava nada; clique ou Enter começa a gravar; Esc cancela | ✅ |
-| 105 | Com a configuração e o painel abertos, ícone ▸ Sair; volte a abrir | o processo termina; o painel volta visível | ✅ saída acionada por código |
+| 105 | Com a configuração e o painel abertos, ícone ▸ Sair; volte a abrir | o processo termina; o painel volta visível | ✅ no `.exe`, com o menu do ícone |
 | 106 | Ponha o painel junto ao canto inferior direito e acrescente botões | o painel fica dentro do ecrã | ✅ |
 | 107 | Clique numa zona vazia da grelha e prima Delete | nada é eliminado | ✅ |
 | 108 | Desative o programa no Gestor de Tarefas ▸ Aplicações de arranque e volte a abri-lo | continua desativado | ◐ desativação simulada no registo |
 | 109 | Abra uma instância com `--config-dir` havendo outra entrada de arranque; depois, com ela aberta, abra o programa com outra pasta | a entrada de arranque não muda; a segunda abertura avisa e não faz mais nada | ✅ |
-| 110 | Ponha um erro no `config.toml`, abra o programa e mude uma preferência | uma cópia `config.toml.invalido-…` guarda o texto anterior; a entrada de arranque não muda | ☐ só teste automático |
-| 111 | Com o histórico da área de transferência ligado (Win+V), dispare uma macro no modo *Colar* e abra o histórico | o texto da macro não aparece | ☐ só teste automático |
+| 110 | Ponha um erro no `config.toml`, abra o programa e mude uma preferência | uma cópia `config.toml.invalido-…` guarda o texto anterior; a entrada de arranque não muda | ✅ no `.exe`, com uma entrada de arranque de teste, reposta no fim |
+| 111 | Com o histórico da área de transferência ligado (Win+V), dispare uma macro no modo *Colar* e abra o histórico | o texto da macro não aparece | ✅ no `.exe`; histórico lido pela API do Windows, com um texto de controlo |

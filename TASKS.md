@@ -30,8 +30,9 @@
     `VirtualMacroTextInputer.exe` and its `.sha256`; the downloaded file runs
     on the user's PC.
   - Manual validation: the user pushes the tag and opens the downloaded `.exe`.
-  - Progress: the workflow published releases `v0.5.0` and `v0.6.0`; the
-    user's check of a downloaded file is not recorded yet.
+  - Progress: the workflow published releases `v0.5.0`, `v0.6.0` and `v0.6.1`;
+    the agent ran the downloaded `v0.6.1` file on the user's PC (06-12-2026); the
+    user's own check is not recorded yet.
 - [x] Licence: MIT (`Q-030`), `LICENSE` at the root.
 
 ## Phase 3 — Manual validation on Windows and distribution
@@ -50,6 +51,9 @@ Resumed on 05-12-2026 at the user's request.
   `dist\VirtualMacroTextInputer\VirtualMacroTextInputer.exe`): the acceptance
   criteria in [SPEC.md](SPEC.md#acceptance-criteria), plus icons and
   translations included.
+  - Progress: short check with the `v0.6.1` release file on 06-12-2026 (rows
+    listed in `docs/MANUAL-CHECKLIST.md`); the acceptance criteria have not all
+    been repeated.
 
 ## Completed
 

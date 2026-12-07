@@ -9,9 +9,15 @@ OK column legend: ✅ checked · ◐ partial · ❌ failed · ☐ to check ·
 Windows 10 (one 1920×1080 screen, Portuguese keyboard layout), from source,
 with separate test configurations: keys and mouse injected with `SendInput`,
 the real keyboard hook, clipboard and windows, and the startup registry entry
-simulated except where it was restored afterwards. It has not been repeated
-with the built executable, nor on Windows 11. The results are recorded in the
-Portuguese version; this table mirrors them.
+simulated except where it was restored afterwards. The full check has not been
+repeated with the built executable, nor on Windows 11. The results are recorded
+in the Portuguese version; this table mirrors them.
+
+On 06-12-2026 the agent ran a short check with the `.exe` downloaded from the
+v0.6.1 release, with a test configuration: rows 1, 4, 5 (pause not timed),
+11–13, 19, 20, 34–36, 52, 86 (mode set in the file; 22 correct pastes), 105, 110
+and 111. The test kept the keys sent by the program away from other programs'
+hooks.
 
 How to start:
 
@@ -104,7 +110,7 @@ Preparation: open Notepad and use the **Predefinido** set, where 1 → `3E03305`
 | # | Action | Expected | OK |
 |---|---|---|---|
 | 34 | Icon next to the clock with macros active / suspended | cyan outline / grey with a red dot | ✅ |
-| 35 | Icon of the windows, the taskbar and the `.exe` | logo (key «1» → cursor) | ◐ `.exe` icon checked; taskbar to check |
+| 35 | Icon of the windows, the taskbar and the `.exe` | logo (key «1» → cursor) | ✅ |
 | 36 | Preferences ▸ Theme ▸ Day | light interface; black title bar with readable text and buttons (settings, panel and dialogs) | ✅ failed (title bar turned white), fixed and repeated |
 | 37 | Theme ▸ Night | dark interface and title bar | ✅ |
 | 38 | Theme ▸ Automatic; change the Windows app mode (light/dark) | the program follows within a few seconds | ✅ |
@@ -210,10 +216,10 @@ Before starting: in the test configuration, the previous suspend hotkey
 | # | Action | Expected | OK |
 |---|---|---|---|
 | 104 | Settings ▸ Macros: go through the editor with Tab, past the **Key** field; then click it (or Enter), press Esc | Tab only moves on and records nothing; click or Enter starts recording; Esc cancels | ✅ |
-| 105 | With the settings and the panel open, icon ▸ Quit; start again | the process ends; the panel comes back visible | ✅ quit run from code |
+| 105 | With the settings and the panel open, icon ▸ Quit; start again | the process ends; the panel comes back visible | ✅ on the `.exe`, from the icon menu |
 | 106 | Put the panel near the bottom right corner and add buttons | the panel stays inside the screen | ✅ |
 | 107 | Click an empty area of the grid, then press Delete | nothing is deleted | ✅ |
 | 108 | Disable the program in Task Manager ▸ Startup apps and start it again | it stays disabled | ◐ disable simulated in the registry |
 | 109 | Run an instance with `--config-dir` while another entry starts with Windows; then, with it running, open the program with another folder | the startup entry is unchanged; the second launch warns and does nothing else | ✅ |
-| 110 | Put a typo in `config.toml`, start the program and change a preference | a `config.toml.invalido-…` copy keeps the old text; the startup entry is unchanged | ☐ automated test only |
-| 111 | With clipboard history on (Win+V), trigger a macro in *Paste* mode and open the history | the macro text is not listed | ☐ automated test only |
+| 110 | Put a typo in `config.toml`, start the program and change a preference | a `config.toml.invalido-…` copy keeps the old text; the startup entry is unchanged | ✅ on the `.exe`, with a test startup entry, restored afterwards |
+| 111 | With clipboard history on (Win+V), trigger a macro in *Paste* mode and open the history | the macro text is not listed | ✅ on the `.exe`; history read through the Windows API, with a control text |

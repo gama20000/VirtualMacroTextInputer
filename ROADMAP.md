@@ -19,7 +19,8 @@ theme by default) and version 0.6.1 (fixes from the manual check on Windows and
 from two further reviews) are implemented; 218 automated tests pass. Manual
 validation on Windows (Phase 3) was run from source on 05-12-2026: steps 1–103
 checked, except those left to the user and the partial ones recorded in
-`docs/MANUAL-CHECKLIST.md`; it has not been repeated with the executable. The
+`docs/MANUAL-CHECKLIST.md`; only a short check has been repeated with the
+executable (06-12-2026). The
 repository is on the user's Forgejo (private, through Tailscale) and public on
 GitHub; releases with a single `.exe` are built by GitHub Actions (Phase 4).
 

@@ -20,8 +20,8 @@ Automático por omissão) e a versão 0.6.1 (correções da verificação manual
 Windows e de mais duas revisões) estão implementadas; 218 testes automáticos
 passam. A validação manual no Windows (Fase 3) foi feita a partir do código em
 05-12-2026: passos 1–103 verificados, exceto os que ficam para o utilizador e
-os parciais registados em `docs/pt/VERIFICACAO-MANUAL.md`; não foi repetida com
-o executável. O repositório está no Forgejo do utilizador (privado, pelo
+os parciais registados em `docs/pt/VERIFICACAO-MANUAL.md`; com o executável só
+foi repetida uma verificação curta (06-12-2026). O repositório está no Forgejo do utilizador (privado, pelo
 Tailscale) e é público no GitHub; as releases com um só `.exe` são geradas pelo
 GitHub Actions (Fase 4).
 
